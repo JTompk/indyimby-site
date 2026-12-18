@@ -8,7 +8,7 @@ address, or click anywhere on the map.
 
 <p><a class="btn solid" href="https://map.indyimby.com/parking" style="text-decoration:none">Open the full-screen map →</a></p>
 
-<iframe src="https://map.indyimby.com/parking.html" title="How much of your mile is parking? Interactive map" loading="lazy" style="display:block;width:100%;height:660px;margin:0 0 1.3em;border:1px solid #232320;background:#EFEEE8"></iframe>
+<iframe src="https://map.indyimby.com/parking.html" title="How much of your mile is parking? Interactive map" loading="lazy" allow="web-share; clipboard-write" style="display:block;width:100%;height:660px;margin:0 0 1.3em;border:1px solid #232320;background:#EFEEE8"></iframe>
 
 *Curious what the code allows on a lot once the parking comes off it? Try
 [What can I build?](https://map.indyimby.com/build.html)*
