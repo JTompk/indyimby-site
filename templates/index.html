@@ -71,6 +71,21 @@
     /* One address, three answers. Geocode here, then hand the point to each map. */
     (function(){
       var MAP='{{map_url}}', form=document.getElementById('lookupForm'), hint=document.getElementById('lookupHint');
+      function city(q){                  // the City's own address points: on the lot, not estimated along the block
+        var ctl=window.AbortController?new AbortController():null, t=setTimeout(function(){ctl&&ctl.abort()},6000);
+        return fetch('https://gis.indy.gov/server/rest/services/Locators/IndyComposite/GeocodeServer/findAddressCandidates'
+          +'?outSR=4326&maxLocations=6&outFields=Loc_name,Addr_type,StAddr,City,Postal&f=json&SingleLine='+encodeURIComponent(q),ctl?{signal:ctl.signal}:{})
+          .then(function(r){return r.json()}).then(function(j){
+            clearTimeout(t);
+            var ok=(j.candidates||[]).filter(function(c){return c.score>=90&&c.attributes&&/^(PointAddress|Parcel)$/.test(c.attributes.Addr_type)});
+            if(!ok.length) return null;
+            ok.sort(function(a,b){return b.score-a.score||(a.attributes.Addr_type==='PointAddress'?-1:1)});
+            var best=ok[0], st=best.attributes.StAddr||String(best.address||'').split(',')[0], par=null;
+            ok.forEach(function(c){if(!par&&c.attributes.Addr_type==='Parcel'&&c.attributes.StAddr===st) par=c});
+            var town=(par||best).attributes.City||'INDIANAPOLIS', zip=best.attributes.Postal||'';
+            return {lat:+best.location.y,lng:+best.location.x,label:st+', '+town+', IN'+(zip?', '+zip:''),exact:true};
+          }).catch(function(){clearTimeout(t);return null});
+      }
       function census(full){
         return new Promise(function(resolve){
           var cb='__geo'+Date.now(), s=document.createElement('script');
@@ -119,8 +134,8 @@
         var q=document.getElementById('lookupAddr').value.trim(); if(!q) return;
         var full=/indian|,\s*in\b/i.test(q)?q:(q+', Indianapolis, IN');
         hint.textContent='Finding that address\u2026';
-        census(full).then(function(hit){return hit||nominatim(full)}).then(function(hit){
-          if(!hit){hint.textContent='Couldn\u2019t find that address. Try adding the street type (St, Ave, Dr).';return;}
+        city(q).then(function(hit){return hit||census(full)}).then(function(hit){return hit||nominatim(full)}).then(function(hit){
+          if(!hit){hint.textContent='Couldn\u2019t find that address. Try adding the street type (St, Ave, Dr).';document.getElementById('doorsTop').hidden=true;return;}
           if(hit.lat<39.60||hit.lat>39.96||hit.lng<-86.36||hit.lng>-85.90){hint.textContent='That address looks to be outside Marion County, where our maps stop.';return;}
           var at='at='+hit.lat.toFixed(5)+','+hit.lng.toFixed(5)+'&label='+encodeURIComponent(hit.label);
           hint.textContent='Any address in Marion County. Nothing you type is stored.';
@@ -137,7 +152,7 @@
           zoning(hit.lat,hit.lng).then(function(z){
             if(!z||z.length>12) return;
             z=z.replace(/^([A-Za-z]+)(\d.*)$/,'$1-$2');                 // the City writes D8; everyone else writes D-8
-            document.getElementById('doorBuildH').textContent='Your lot is zoned '+z;
+            document.getElementById('doorBuildH').textContent=(hit.exact?'Your lot is zoned ':'This spot is zoned ')+z;   // only the City's address points sit on the lot itself
             document.getElementById('doorBuildP').textContent='See which uses that zoning already allows, from a fourplex to a corner store.';
           });
           document.getElementById('doorsTop').hidden=false;
