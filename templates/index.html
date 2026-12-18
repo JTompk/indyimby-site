@@ -13,14 +13,23 @@
         </div>
       </form>
       <p class="lookup-hint" id="lookupHint">Any address in Marion County. Nothing you type is stored.</p>
+      <p class="lookup-alert"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 21h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span><b>New:</b> <a id="alertLink" href="{{map_url}}/report">get an email</a> when something is filed within a mile of you.</span></p>
       <div class="placard-actions">
         <a class="btn" href="{{map_url}}">Browse the live map</a>
         <a class="btn" href="/start-here/">How this works</a>
       </div>
     </div>
     <div class="hero-map">
-      <iframe id="heroMap" src="{{map_url}}" title="Live map of development proposals in Indianapolis" loading="lazy"></iframe>
+      <iframe id="heroMap" src="{{map_url}}/?embed=1" title="Live map of development proposals in Indianapolis" loading="lazy"></iframe>
       <a class="map-jump" id="heroJump" href="{{map_url}}" aria-label="Open the live map"></a>
+      <ul class="map-key" aria-label="What the dot colors mean">
+        <li><i style="background:#E9695F"></i>Rezoning</li>
+        <li><i style="background:#2378C3"></i>Variance</li>
+        <li><i style="background:#4F8A5B"></i>New subdivision</li>
+        <li><i style="background:#7A5C3E"></i>Historic review</li>
+        <li><i style="background:#E5A000"></i>Tax incentive</li>
+        <li><i style="background:#8C9196"></i>Other</li>
+      </ul>
       <div class="map-ticker">LIVE // EVERY DOT IS A PROPOSAL FILED WITH THE CITY // UPDATED MONDAY, WEDNESDAY AND FRIDAY</div>
     </div>
   </section>
@@ -29,22 +38,28 @@
     <div class="doors-inner">
       <div class="doors-top" id="doorsTop" hidden>
         <p class="doors-for" id="doorsFor"></p>
-        <a class="btn solid" id="doorReport" href="{{map_url}}/report">Open the full report &rarr;</a>
+        <div class="doors-acts">
+          <a class="btn solid" id="doorReport" href="{{map_url}}/report">Open the full report &rarr;</a>
+          <a class="btn" id="doorAlert" href="{{map_url}}/report">Get alerts for this mile</a>
+        </div>
       </div>
       <div class="doors-grid">
         <a class="door" id="doorNear" href="{{map_url}}">
+          <svg class="door-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 4"/><path d="M24 12c-4.4 0-8 3.5-8 7.9 0 5.6 8 14.100 8 14.100s8-8.500 8-14.100c0-4.400-3.600-7.900-8-7.900z" fill="#FAD980" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="24" cy="20" r="2.6" fill="currentColor"/></svg>
           <span class="door-k">Near you</span>
           <h3 id="doorNearH">What&rsquo;s being proposed</h3>
           <p id="doorNearP">Every rezoning, variance and new subdivision filed with the city, on one map.</p>
           <span class="more">Open the map &rarr;</span>
         </a>
         <a class="door" id="doorBuild" href="{{map_url}}/build">
+          <svg class="door-ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M7 24 24 9l17 15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><path d="M12 21v18h24V21" fill="#FAD980" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M21 39V29h6v10" fill="#FBFBF8" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
           <span class="door-k">Your lot</span>
-          <h3>What you can build</h3>
-          <p>Pick a use, from a fourplex to a corner store, and see whether the zoning already says yes.</p>
+          <h3 id="doorBuildH">What you can build</h3>
+          <p id="doorBuildP">Pick a use, from a fourplex to a corner store, and see whether the zoning already says yes.</p>
           <span class="more">Check a use &rarr;</span>
         </a>
         <a class="door" id="doorPark" href="/parking/">
+          <svg class="door-ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 31v-6l4-2 4-8h17l5 8 6 2v6z" fill="#FAD980" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M15 23h18" stroke="currentColor" stroke-width="1.6"/><circle cx="15" cy="32" r="4" fill="#FBFBF8" stroke="currentColor" stroke-width="1.6"/><circle cx="33" cy="32" r="4" fill="#FBFBF8" stroke="currentColor" stroke-width="1.6"/></svg>
           <span class="door-k">Your mile</span>
           <h3>How much of it is parking</h3>
           <p>The share of the land within a mile that is surface parking lot, and the stalls for every neighbor.</p>
@@ -75,15 +90,29 @@
       }
       function nearby(lat,lng){          // proposals on city agendas within a mile of the point
         return fetch(MAP+'/data/filings.geojson').then(function(r){return r.json()}).then(function(g){
-          var ky=111132.92-559.82*Math.cos(2*lat*Math.PI/180), kx=111412.84*Math.cos(lat*Math.PI/180), seen={}, n=0;
+          var ky=111132.92-559.82*Math.cos(2*lat*Math.PI/180), kx=111412.84*Math.cos(lat*Math.PI/180), last={}, n=0;
+          var t=new Date(), z=function(v){return (v<10?'0':'')+v};
+          var yearAgo=(t.getFullYear()-1)+'-'+z(t.getMonth()+1)+'-'+z(t.getDate());
           (g.features||[]).forEach(function(f,i){
             var c=f.geometry&&f.geometry.coordinates; if(!c) return;
             var x=(c[0]-lng)*kx, y=(c[1]-lat)*ky; if(x*x+y*y>1609.344*1609.344) return;
-            var k=(f.properties&&f.properties['case'])||('#'+i);      // a case heard twice is still one proposal
-            if(!seen[k]){seen[k]=1;n++;}
+            var p=f.properties||{}, k=p['case']||('#'+i), w=p.meeting_date||'';   // a case heard twice is still one proposal
+            if(!(k in last)||w>last[k]) last[k]=w;
           });
+          for(var k in last) if(last[k]>=yearAgo) n++;       // same rule as the report: on an agenda in the past 12 months
           return n;
         }).catch(function(){return null});
+      }
+      function zoning(lat,lng){          // the zoning district at the point, from the City's GIS
+        return fetch('https://gis.indy.gov/server/rest/services/MapIndy/Zoning/MapServer/6/query?geometry='+lng+','+lat+
+          '&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=LABEL&returnGeometry=false&f=json')
+          .then(function(r){return r.json()}).then(function(j){
+            var a=j&&j.features&&j.features[0]&&j.features[0].attributes; return a&&a.LABEL?String(a.LABEL).trim():null;
+          }).catch(function(){return null});
+      }
+      function pretty(s){
+        return String(s||'').toLowerCase().replace(/\b([a-z])/g,function(m,c){return c.toUpperCase()})
+          .replace(/\b(Ne|Nw|Se|Sw)\b/g,function(m){return m.toUpperCase()}).replace(/,\s*In\b/,', IN').replace(/, IN,\s*(\d{5})/,', IN $1');
       }
       form.addEventListener('submit',function(e){
         e.preventDefault();
@@ -98,10 +127,19 @@
           document.getElementById('doorNear').href=MAP+'/?'+at;
           document.getElementById('doorBuild').href=MAP+'/build?'+at;
           document.getElementById('doorPark').href=MAP+'/parking?'+at;
-          document.getElementById('heroMap').src=MAP+'/?'+at;
+          document.getElementById('heroMap').src=MAP+'/?embed=1&'+at;
           document.getElementById('heroJump').href=MAP+'/?'+at;
-          document.getElementById('doorsFor').textContent='For '+hit.label+':';
+          document.getElementById('doorsFor').textContent=pretty(hit.label);
           document.getElementById('doorReport').href=MAP+'/report?'+at;
+          document.getElementById('doorAlert').href=MAP+'/report?'+at+'#alertForm';
+          document.getElementById('alertLink').href=MAP+'/report?'+at+'#alertForm';
+          document.getElementById('doorBuildH').textContent='What you can build here';
+          zoning(hit.lat,hit.lng).then(function(z){
+            if(!z||z.length>12) return;
+            z=z.replace(/^([A-Za-z]+)(\d.*)$/,'$1-$2');                 // the City writes D8; everyone else writes D-8
+            document.getElementById('doorBuildH').textContent='Your lot is zoned '+z;
+            document.getElementById('doorBuildP').textContent='See which uses that zoning already allows, from a fourplex to a corner store.';
+          });
           document.getElementById('doorsTop').hidden=false;
           document.getElementById('doorNearH').textContent='What\u2019s proposed within a mile';
           document.getElementById('doorNearP').textContent='Counting the proposals near you\u2026';
@@ -111,7 +149,7 @@
             var p=document.getElementById('doorNearP');
             if(n===null){p.textContent='Rezonings, variances and new subdivisions on city agendas since mid-2025.';return;}
             document.getElementById('doorNearH').textContent=(n===0?'No proposals':n.toLocaleString('en-US')+(n===1?' proposal':' proposals'))+' within a mile';
-            p.textContent='On city hearing agendas since mid-2025. See what they are and when they are heard.';
+            p.textContent='On city hearing agendas in the past 12 months. See what they are and when they are heard.';
           });
         });
       });
@@ -134,19 +172,27 @@
       </a>
     </div>
     <p class="fresh-sub">Want these in your inbox? <a href="#subscribe">Subscribe
-    to the Monday digest ↓</a> &ensp;·&ensp; Planning something yourself?
-    <a href="https://map.indyimby.com/build.html">See what you can build →</a></p>
+    to the Monday digest ↓</a> &ensp;//&ensp; Only want what&rsquo;s near you?
+    <a href="{{map_url}}/report">Get alerts for your mile →</a></p>
     <script>
     fetch('https://map.indyimby.com/data/latest.json').then(r=>r.json()).then(items=>{
       const ul=document.getElementById('fresh-items');
       if(!items.length){ul.innerHTML='<li class="muted">Nothing new on the agendas right now.</li>';return;}
       const esc=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+      const COLOR={'Rezoning':'#E9695F','Variance / Special Exception':'#2378C3','Plat / Subdivision':'#4F8A5B','Historic (IHPC)':'#7A5C3E','Tax incentive':'#E5A000','Modification':'#8A5A44'};
+      const WORD={'Variance / Special Exception':'Variance','Plat / Subdivision':'New subdivision','Historic (IHPC)':'Historic review','Commitment / Covenant':'Commitment change','Approval / Appeal':'Approval','Other':'Filing'};
+      const title=s=>String(s||'').toLowerCase().replace(/\b([a-z])/g,(m,c)=>c.toUpperCase()).replace(/\b(Ne|Nw|Se|Sw)\b/g,m=>m.toUpperCase()).replace(/ And /g,' and ').replace(/(\d)(St|Nd|Rd|Th)\b/g,(m,d,o)=>d+o.toLowerCase());
+      const today=new Date().toLocaleDateString('en-CA');
+      const when=d=>{ if(!/^\d{4}-\d{2}-\d{2}$/.test(d||'')) return '';
+        return (d>=today?'Hearing ':'Heard ')+new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}); };
       ul.innerHTML=items.slice(0,6).map(i=>
-        '<li><span class="fresh-tag">'+esc(i.type)+'</span> '+
-        '<b>'+esc(i.case)+'</b>'+(i.address?' — '+esc(i.address):'')+
-        (i.meeting_date?' <span class="fresh-date">hearing '+esc(i.meeting_date)+'</span>':'')+
+        '<li><a class="fresh-row" href="{{map_url}}/?case='+encodeURIComponent(i.case||'')+'">'+
+        '<i class="fresh-dot" style="background:'+(COLOR[i.type]||'#8C9196')+'"></i>'+
+        '<span class="fresh-main"><span class="fresh-what">'+esc(WORD[i.type]||i.type)+(i.address?' at '+esc(title(i.address)):'')+'</span>'+
         (i.summary?'<span class="fresh-sum">'+esc(i.summary)+'</span>':'')+
-        '</li>').join('');
+        '<span class="fresh-meta">'+esc(i.case)+(i.board?' // '+esc(i.board):'')+'</span></span>'+
+        (when(i.meeting_date)?'<span class="fresh-date">'+when(i.meeting_date)+'</span>':'')+
+        '</a></li>').join('');
     }).catch(()=>{document.getElementById('fresh-items').innerHTML=
       '<li class="muted">See the <a href="{{map_url}}">live map</a> for the latest.</li>'});
     </script>
@@ -175,8 +221,8 @@
 </section>
 
   <section class="section">
-    <h2 class="section-head">This week at the City-County Building</h2>
-    <div class="post-grid">
+    <h2 class="section-head">Earlier weeks at the City-County Building</h2>
+    <div class="post-grid weeks">
       {{post_cards}}
     </div>
     <a class="more" href="/digest/">All digests →</a>
@@ -188,14 +234,17 @@
     <div class="statband-inner">
       <a class="statcard" href="/parking/">
         <span class="stat-num">6.1%</span>
+        <span class="stat-bar" aria-hidden="true"><i style="width:6.1%"></i></span>
         <span class="stat-label">of Marion County is surface parking lot</span>
       </a>
       <a class="statcard" href="/parking/">
         <span class="stat-num">2 million</span>
+        <span class="stat-pic" aria-hidden="true"><svg viewBox="0 0 20 12" aria-hidden="true"><path d="M1 9V6l2-1 1.500-3h8l2.500 3 3 1v3z" fill="currentColor"/><circle cx="5" cy="9.500" r="2" fill="#FBFBF8" stroke="currentColor"/><circle cx="14.500" cy="9.500" r="2" fill="#FBFBF8" stroke="currentColor"/></svg><svg viewBox="0 0 20 12" aria-hidden="true"><path d="M1 9V6l2-1 1.500-3h8l2.500 3 3 1v3z" fill="currentColor"/><circle cx="5" cy="9.500" r="2" fill="#FBFBF8" stroke="currentColor"/><circle cx="14.500" cy="9.500" r="2" fill="#FBFBF8" stroke="currentColor"/></svg><em>for every</em><svg viewBox="0 0 10 14" aria-hidden="true"><circle cx="5" cy="3" r="2.600" fill="currentColor"/><path d="M1 14V9.500a4 4 0 0 1 8 0V14z" fill="currentColor"/></svg></span>
         <span class="stat-label">parking stalls, for under a million people</span>
       </a>
       <a class="statcard" href="/parking/">
         <span class="stat-num">41%</span>
+        <span class="stat-bar" aria-hidden="true"><i style="width:41%"></i></span>
         <span class="stat-label">of commercial land is parking lot</span>
       </a>
       <a class="statcard cta" href="/parking/">
@@ -220,7 +269,8 @@
                  aria-label="Email address" required>
           <button type="submit">Subscribe</button>
         </form>
-        <p class="fine">FREE · WEEKLY · UNSUBSCRIBE ANYTIME · ALSO AVAILABLE AS <a href="/feed.xml" style="color:inherit">RSS</a></p>
+        <p class="fine">FREE // WEEKLY // UNSUBSCRIBE ANYTIME // ALSO AVAILABLE AS <a href="/feed.xml" style="color:inherit">RSS</a></p>
+        <p class="sub-alt">Only want what&rsquo;s near you? <a href="{{map_url}}/report">Get alerts for the mile around your address &rarr;</a></p>
       </div>
     </div>
   </section>
@@ -233,10 +283,10 @@
         <p>Two minutes at a microphone moves votes. Here's exactly how MDC and
         BZA hearings work, and what to say.</p>
       </a>
-      <a class="act-card" href="{{map_url}}">
-        <h3>Find what's filed near you</h3>
-        <p>Search your street on the map. Every marker links to the agenda
-        and the hearing date.</p>
+      <a class="act-card" href="{{map_url}}/report">
+        <h3>Get alerts for your mile</h3>
+        <p>Look up your address and leave an email. When something new is
+        filed within a mile, you hear about it before the hearing.</p>
       </a>
     </div>
   </section>

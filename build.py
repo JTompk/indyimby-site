@@ -156,13 +156,18 @@ def main():
             continue
         write(f"{old.strip('/')}/index.html", redirect_stub(new.strip("/")))
 
-    # homepage: latest 5 posts
+    # homepage: the four weeks before the latest (the latest has its own card
+    # beside the filings list), each headed by its date rather than the title
+    # every digest shares
+    def week_of(m):
+        t = m["title"]
+        return t.split(" \u2014 ", 1)[1] if " \u2014 " in t else t
     cards = "\n".join(
         f'<a class="post-card" href="/digest/{m["slug"]}/">'
-        f'<span class="post-date">{m["date"]}</span>'
-        f'<h3>{html.escape(m["title"])}</h3>'
+        f'<span class="post-date">Week of</span>'
+        f'<h3>{html.escape(week_of(m))}</h3>'
         f'<p>{html.escape(m.get("summary", ""))}</p></a>'
-        for m in posts[:5]
+        for m in posts[1:5]
     ) or '<p class="muted">First digest drops Monday.</p>'
     latest = posts[0] if posts else {}
     write("index.html", render("index.html", post_cards=cards,
