@@ -27,7 +27,10 @@
 
   <section class="doors" id="doors">
     <div class="doors-inner">
-      <p class="doors-for" id="doorsFor" hidden></p>
+      <div class="doors-top" id="doorsTop" hidden>
+        <p class="doors-for" id="doorsFor"></p>
+        <a class="btn solid" id="doorReport" href="{{map_url}}/report">Open the full report &rarr;</a>
+      </div>
       <div class="doors-grid">
         <a class="door" id="doorNear" href="{{map_url}}">
           <span class="door-k">Near you</span>
@@ -72,10 +75,12 @@
       }
       function nearby(lat,lng){          // proposals on city agendas within a mile of the point
         return fetch(MAP+'/data/filings.geojson').then(function(r){return r.json()}).then(function(g){
-          var ky=111132.92-559.82*Math.cos(2*lat*Math.PI/180), kx=111412.84*Math.cos(lat*Math.PI/180), n=0;
-          (g.features||[]).forEach(function(f){
+          var ky=111132.92-559.82*Math.cos(2*lat*Math.PI/180), kx=111412.84*Math.cos(lat*Math.PI/180), seen={}, n=0;
+          (g.features||[]).forEach(function(f,i){
             var c=f.geometry&&f.geometry.coordinates; if(!c) return;
-            var x=(c[0]-lng)*kx, y=(c[1]-lat)*ky; if(x*x+y*y<=1609.344*1609.344) n++;
+            var x=(c[0]-lng)*kx, y=(c[1]-lat)*ky; if(x*x+y*y>1609.344*1609.344) return;
+            var k=(f.properties&&f.properties['case'])||('#'+i);      // a case heard twice is still one proposal
+            if(!seen[k]){seen[k]=1;n++;}
           });
           return n;
         }).catch(function(){return null});
@@ -95,7 +100,9 @@
           document.getElementById('doorPark').href=MAP+'/parking?'+at;
           document.getElementById('heroMap').src=MAP+'/?'+at;
           document.getElementById('heroJump').href=MAP+'/?'+at;
-          var f=document.getElementById('doorsFor'); f.textContent='For '+hit.label+':'; f.hidden=false;
+          document.getElementById('doorsFor').textContent='For '+hit.label+':';
+          document.getElementById('doorReport').href=MAP+'/report?'+at;
+          document.getElementById('doorsTop').hidden=false;
           document.getElementById('doorNearH').textContent='What\u2019s proposed within a mile';
           document.getElementById('doorNearP').textContent='Counting the proposals near you\u2026';
           document.getElementById('doors').classList.add('has-address');
