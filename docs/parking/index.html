@@ -46,12 +46,28 @@ parking, and how many people live there versus how many stalls.</strong> Type an
 address, or click anywhere on the map.</p>
 <p><a class="btn solid" href="https://map.indyimby.com/parking" style="text-decoration:none">Open the full-screen map →</a></p>
 
-<iframe id="parkingMap" src="https://map.indyimby.com/parking.html" title="How much of your mile is parking? Interactive map" allow="web-share; clipboard-write" scrolling="no" style="display:block;width:min(1040px,calc(100vw - 48px));height:640px;margin:0 0 1.3em 50%;transform:translateX(-50%);border:0;background:transparent"></iframe>
+<iframe id="parkingMap" src="https://map.indyimby.com/parking.html" title="How much of your mile is parking? Interactive map" allow="web-share; clipboard-write" scrolling="no" style="display:block;width:100%;height:760px;margin:0 0 1.3em;border:0;background:transparent"></iframe>
 <script>
 (function(){
   var f=document.getElementById('parkingMap'); if(!f) return;
+  var ORIGIN='https://map.indyimby.com', lastW=0, lastH=0;
+  function bleed(){              // run the frame edge to edge, whatever column it sits in
+    f.style.width='100%'; f.style.marginLeft='0';
+    var left=f.getBoundingClientRect().left+window.pageXOffset;
+    f.style.width=document.documentElement.clientWidth+'px'; f.style.marginLeft=(-left)+'px';
+  }
+  function tell(force){          // let the map know how tall the window is, so it can fill it
+    var w=window.innerWidth,h=window.innerHeight;
+    if(!force&&w===lastW&&Math.abs(h-lastH)<120) return;   // ignore phone toolbars sliding in and out
+    lastW=w; lastH=h;
+    try{f.contentWindow.postMessage({type:'indyimby-parking-viewport',h:h},ORIGIN)}catch(e){}
+  }
+  bleed();
+  window.addEventListener('resize',function(){bleed();tell(false)});
+  f.addEventListener('load',function(){tell(true)});
   window.addEventListener('message',function(e){
-    if(e.origin!=='https://map.indyimby.com'||!e.data) return;
+    if(e.origin!==ORIGIN||!e.data) return;
+    if(e.data.type==='indyimby-parking-ready') tell(true);
     if(e.data.type==='indyimby-parking-height'&&e.data.h>200) f.style.height=e.data.h+'px';
     if(e.data.type==='indyimby-parking-focus'){
       var top=f.getBoundingClientRect().top+e.data.y, bottom=top+e.data.h;
