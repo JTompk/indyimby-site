@@ -1,5 +1,5 @@
 ---
-title: Start here
+title: How this works
 ---
 
 **IndyIMBY is a field guide to how Indianapolis gets built — and a nudge to
@@ -46,3 +46,7 @@ the Proformus study
 
 Search your street on the tracker. If something's filed nearby, read it.
 If you like it, [say so out loud](/how-to-testify/).
+
+## Who's behind this
+
+IndyIMBY is written and built by an Indianapolis planner. [Read more about it](/about/).

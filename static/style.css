@@ -374,3 +374,46 @@ html:not(.js) .chips-note{display:none}
 .footer-links a{color:var(--paper)}
 .footer-links a:hover{background:var(--accent);color:var(--ink)}
 .colophon{color:color-mix(in srgb,var(--paper) 52%,var(--ink))}
+
+/* one header size on every page of both sites: 72px tall (64px on phones).
+   Keep in step with .topbar in the map pages. */
+.nav{height:72px;padding:0 32px}
+.nav nav{flex-wrap:nowrap}
+@media (max-width:880px){ .nav{height:64px;padding:0 20px} }
+
+/* ---------- homepage: one address, three answers ---------- */
+.placard-sub{margin-bottom:22px}
+.lookup label{display:block;font-family:var(--font-sans);font-size:11px;font-weight:500;
+  letter-spacing:.22em;text-transform:uppercase;margin-bottom:8px}
+.lookup-row{display:flex}
+.lookup input[type=search]{font-family:var(--font-sans);flex:1;min-width:0;padding:13px 14px;font-size:16px;
+  border:1px solid var(--ink);border-right:none;border-radius:0;background:var(--paper);color:var(--ink);
+  -webkit-appearance:none;appearance:none}
+.lookup input[type=search]:focus{outline:2px solid var(--ink);outline-offset:-1px}
+.lookup button{font-family:var(--font-sans);padding:0 20px;font-size:12px;font-weight:500;letter-spacing:.16em;
+  text-transform:uppercase;border:1px solid var(--ink);border-radius:0;background:var(--ink);color:var(--paper);cursor:pointer;white-space:nowrap}
+.lookup button:hover{background:var(--paper);color:var(--ink)}
+.lookup-hint{font-family:var(--font-sans);font-size:12.5px;line-height:1.5;margin:8px 0 22px;color:var(--ink)}
+.doors{border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+.doors-inner{max-width:1240px;margin:0 auto}
+.doors-for{font-family:var(--font-sans);font-size:14px;font-weight:500;padding:18px 28px 0}
+.doors-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.door{display:flex;flex-direction:column;gap:8px;padding:30px 28px 28px;text-decoration:none;
+  border-right:1px solid var(--hairline);transition:background .12s ease}
+.door:last-child{border-right:none}
+.door:hover{background:var(--accent)}
+.door-k{font-family:var(--font-sans);font-size:11px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-soft)}
+.door h3{font-size:24px;font-weight:500;line-height:1.15}
+.door p{font-family:var(--font-sans);font-size:14px;line-height:1.55;color:var(--ink-soft);flex:1}
+.door:hover p,.door:hover .door-k{color:var(--ink)}
+.door .more{font-family:var(--font-sans);font-size:12px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;margin-top:6px;align-self:flex-start}
+.doors.has-address{background:var(--accent-tint)}
+.statband-head{font-family:var(--font-sans);font-size:11px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--ink-soft);max-width:1240px;margin:0 auto;padding:14px 28px 0}
+.statband-head a{color:var(--ink)}
+@media (max-width:760px){
+  .doors-grid{grid-template-columns:1fr}
+  .door{border-right:none;border-bottom:1px solid var(--hairline);padding:24px 20px}
+  .door:last-child{border-bottom:none}
+  .doors-for,.statband-head{padding-left:20px;padding-right:20px}
+}

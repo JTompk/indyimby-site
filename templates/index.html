@@ -3,19 +3,146 @@
     <div class="placard">
       <div class="placard-head">Public notice</div>
       <h1><span>Yes.</span> <span>In my</span> <span>back yard.</span> <span>In Indy.</span></h1>
-      <p class="placard-sub">Indianapolis files dozens of rezonings, variances, and
-      plats every month. We map every one of them — and help neighbors show up
-      for the good ones.</p>
+      <p class="placard-sub">See what&rsquo;s being proposed near you, what the rules
+      allow on your lot, and how to weigh in.</p>
+      <form class="lookup" id="lookupForm" autocomplete="off">
+        <label for="lookupAddr">Start with your address</label>
+        <div class="lookup-row">
+          <input type="search" id="lookupAddr" placeholder="e.g. 1505 N Delaware St" required>
+          <button type="submit">Look it up</button>
+        </div>
+      </form>
+      <p class="lookup-hint" id="lookupHint">Any address in Marion County. Nothing you type is stored.</p>
       <div class="placard-actions">
-        <a class="btn solid" href="{{map_url}}">Open the live map</a>
-        <a class="btn" href="/start-here/">Start here</a>
+        <a class="btn" href="{{map_url}}">Browse the live map</a>
+        <a class="btn" href="/start-here/">How this works</a>
       </div>
     </div>
     <div class="hero-map">
-      <iframe src="{{map_url}}" title="Indy Entitlement Tracker — live map of development filings" loading="lazy"></iframe>
-      <a class="map-jump" href="{{map_url}}" aria-label="Open the live map"></a>
-      <div class="map-ticker">LIVE · UPDATED EVERY MONDAY FROM DMD AGENDAS · MDC · HEARING EXAMINER · BZA I–III · PLAT</div>
+      <iframe id="heroMap" src="{{map_url}}" title="Live map of development proposals in Indianapolis" loading="lazy"></iframe>
+      <a class="map-jump" id="heroJump" href="{{map_url}}" aria-label="Open the live map"></a>
+      <div class="map-ticker">LIVE // EVERY DOT IS A PROPOSAL FILED WITH THE CITY // UPDATED MONDAY, WEDNESDAY AND FRIDAY</div>
     </div>
+  </section>
+
+  <section class="doors" id="doors">
+    <div class="doors-inner">
+      <p class="doors-for" id="doorsFor" hidden></p>
+      <div class="doors-grid">
+        <a class="door" id="doorNear" href="{{map_url}}">
+          <span class="door-k">Near you</span>
+          <h3 id="doorNearH">What&rsquo;s being proposed</h3>
+          <p id="doorNearP">Every rezoning, variance and new subdivision filed with the city, on one map.</p>
+          <span class="more">Open the map &rarr;</span>
+        </a>
+        <a class="door" id="doorBuild" href="{{map_url}}/build">
+          <span class="door-k">Your lot</span>
+          <h3>What you can build</h3>
+          <p>Pick a use, from a fourplex to a corner store, and see whether the zoning already says yes.</p>
+          <span class="more">Check a use &rarr;</span>
+        </a>
+        <a class="door" id="doorPark" href="/parking/">
+          <span class="door-k">Your mile</span>
+          <h3>How much of it is parking</h3>
+          <p>The share of the land within a mile that is surface parking lot, and the stalls for every neighbor.</p>
+          <span class="more">Map your mile &rarr;</span>
+        </a>
+      </div>
+    </div>
+    <script>
+    /* One address, three answers. Geocode here, then hand the point to each map. */
+    (function(){
+      var MAP='{{map_url}}', form=document.getElementById('lookupForm'), hint=document.getElementById('lookupHint');
+      function census(full){
+        return new Promise(function(resolve){
+          var cb='__geo'+Date.now(), s=document.createElement('script');
+          var done=function(v){clearTimeout(t);try{delete window[cb]}catch(e){window[cb]=undefined} s.remove();resolve(v)};
+          var t=setTimeout(function(){done(null)},7000);
+          window[cb]=function(j){var m=j&&j.result&&j.result.addressMatches&&j.result.addressMatches[0];
+            done(m?{lat:+m.coordinates.y,lng:+m.coordinates.x,label:m.matchedAddress}:null)};
+          s.onerror=function(){done(null)};
+          s.src='https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=jsonp&callback='+cb+'&address='+encodeURIComponent(full);
+          document.head.appendChild(s);
+        });
+      }
+      function nominatim(full){
+        return fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&viewbox=-86.36,39.96,-85.90,39.60&bounded=1&q='+encodeURIComponent(full))
+          .then(function(r){return r.json()}).then(function(j){return j[0]?{lat:+j[0].lat,lng:+j[0].lon,label:j[0].display_name.split(',').slice(0,2).join(',')}:null})
+          .catch(function(){return null});
+      }
+      function nearby(lat,lng){          // proposals on city agendas within a mile of the point
+        return fetch(MAP+'/data/filings.geojson').then(function(r){return r.json()}).then(function(g){
+          var ky=111132.92-559.82*Math.cos(2*lat*Math.PI/180), kx=111412.84*Math.cos(lat*Math.PI/180), n=0;
+          (g.features||[]).forEach(function(f){
+            var c=f.geometry&&f.geometry.coordinates; if(!c) return;
+            var x=(c[0]-lng)*kx, y=(c[1]-lat)*ky; if(x*x+y*y<=1609.344*1609.344) n++;
+          });
+          return n;
+        }).catch(function(){return null});
+      }
+      form.addEventListener('submit',function(e){
+        e.preventDefault();
+        var q=document.getElementById('lookupAddr').value.trim(); if(!q) return;
+        var full=/indian|,\s*in\b/i.test(q)?q:(q+', Indianapolis, IN');
+        hint.textContent='Finding that address\u2026';
+        census(full).then(function(hit){return hit||nominatim(full)}).then(function(hit){
+          if(!hit){hint.textContent='Couldn\u2019t find that address. Try adding the street type (St, Ave, Dr).';return;}
+          if(hit.lat<39.60||hit.lat>39.96||hit.lng<-86.36||hit.lng>-85.90){hint.textContent='That address looks to be outside Marion County, where our maps stop.';return;}
+          var at='at='+hit.lat.toFixed(5)+','+hit.lng.toFixed(5)+'&label='+encodeURIComponent(hit.label);
+          hint.textContent='Any address in Marion County. Nothing you type is stored.';
+          document.getElementById('doorNear').href=MAP+'/?'+at;
+          document.getElementById('doorBuild').href=MAP+'/build?'+at;
+          document.getElementById('doorPark').href=MAP+'/parking?'+at;
+          document.getElementById('heroMap').src=MAP+'/?'+at;
+          document.getElementById('heroJump').href=MAP+'/?'+at;
+          var f=document.getElementById('doorsFor'); f.textContent='For '+hit.label+':'; f.hidden=false;
+          document.getElementById('doorNearH').textContent='What\u2019s proposed within a mile';
+          document.getElementById('doorNearP').textContent='Counting the proposals near you\u2026';
+          document.getElementById('doors').classList.add('has-address');
+          try{document.getElementById('doors').scrollIntoView({behavior:'smooth',block:'center'})}catch(err){}
+          nearby(hit.lat,hit.lng).then(function(n){
+            var p=document.getElementById('doorNearP');
+            if(n===null){p.textContent='Rezonings, variances and new subdivisions on city agendas since mid-2025.';return;}
+            document.getElementById('doorNearH').textContent=(n===0?'No proposals':n.toLocaleString('en-US')+(n===1?' proposal':' proposals'))+' within a mile';
+            p.textContent='On city hearing agendas since mid-2025. See what they are and when they are heard.';
+          });
+        });
+      });
+    })();
+    </script>
+  </section>
+
+
+  <section class="fresh">
+    <div class="fresh-inner">
+      <div class="fresh-list">
+        <h2 class="section-head">Just filed with the city</h2>
+        <ul id="fresh-items"><li class="muted">Loading the latest filings…</li></ul>
+      </div>
+      <a class="fresh-digest" href="{{latest_url}}">
+        <span class="fresh-kicker">This week's digest</span>
+        <h3>{{latest_title}}</h3>
+        <p>{{latest_summary}}</p>
+        <span class="more">Read it →</span>
+      </a>
+    </div>
+    <p class="fresh-sub">Want these in your inbox? <a href="#subscribe">Subscribe
+    to the Monday digest ↓</a> &ensp;·&ensp; Planning something yourself?
+    <a href="https://map.indyimby.com/build.html">See what you can build →</a></p>
+    <script>
+    fetch('https://map.indyimby.com/data/latest.json').then(r=>r.json()).then(items=>{
+      const ul=document.getElementById('fresh-items');
+      if(!items.length){ul.innerHTML='<li class="muted">Nothing new on the agendas right now.</li>';return;}
+      const esc=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+      ul.innerHTML=items.slice(0,6).map(i=>
+        '<li><span class="fresh-tag">'+esc(i.type)+'</span> '+
+        '<b>'+esc(i.case)+'</b>'+(i.address?' — '+esc(i.address):'')+
+        (i.meeting_date?' <span class="fresh-date">hearing '+esc(i.meeting_date)+'</span>':'')+
+        (i.summary?'<span class="fresh-sum">'+esc(i.summary)+'</span>':'')+
+        '</li>').join('');
+    }).catch(()=>{document.getElementById('fresh-items').innerHTML=
+      '<li class="muted">See the <a href="{{map_url}}">live map</a> for the latest.</li>'});
+    </script>
   </section>
 
 <section class="usesearch">
@@ -40,40 +167,17 @@
   </div>
 </section>
 
-
-  <section class="fresh">
-    <div class="fresh-inner">
-      <div class="fresh-list">
-        <h2 class="section-head">Fresh on the docket</h2>
-        <ul id="fresh-items"><li class="muted">Loading the latest filings…</li></ul>
-      </div>
-      <a class="fresh-digest" href="{{latest_url}}">
-        <span class="fresh-kicker">This week's digest</span>
-        <h3>{{latest_title}}</h3>
-        <p>{{latest_summary}}</p>
-        <span class="more">Read it →</span>
-      </a>
+  <section class="section">
+    <h2 class="section-head">This week at City Hall</h2>
+    <div class="post-grid">
+      {{post_cards}}
     </div>
-    <p class="fresh-sub">Want these in your inbox? <a href="#subscribe">Subscribe
-    to the Monday digest ↓</a> &ensp;·&ensp; Planning something yourself?
-    <a href="https://map.indyimby.com/build.html">See what you can build →</a></p>
-    <script>
-    fetch('https://map.indyimby.com/data/latest.json').then(r=>r.json()).then(items=>{
-      const ul=document.getElementById('fresh-items');
-      if(!items.length){ul.innerHTML='<li class="muted">Quiet docket right now.</li>';return;}
-      const esc=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-      ul.innerHTML=items.slice(0,6).map(i=>
-        '<li><span class="fresh-tag">'+esc(i.type)+'</span> '+
-        '<b>'+esc(i.case)+'</b>'+(i.address?' — '+esc(i.address):'')+
-        (i.meeting_date?' <span class="fresh-date">hearing '+esc(i.meeting_date)+'</span>':'')+
-        (i.summary?'<span class="fresh-sum">'+esc(i.summary)+'</span>':'')+
-        '</li>').join('');
-    }).catch(()=>{document.getElementById('fresh-items').innerHTML=
-      '<li class="muted">See the <a href="{{map_url}}">live map</a> for the latest.</li>'});
-    </script>
+    <a class="more" href="/digest/">All digests →</a>
   </section>
 
+
   <section class="statband">
+    <p class="statband-head">From the study <a href="https://docs.proformus.com/parking-study/">Required Parking in Indianapolis</a></p>
     <div class="statband-inner">
       <a class="statcard" href="/parking/">
         <span class="stat-num">6.1%</span>
@@ -93,15 +197,6 @@
       </a>
     </div>
   </section>
-
-  <section class="section">
-    <h2 class="section-head">This week in Indy entitlement</h2>
-    <div class="post-grid">
-      {{post_cards}}
-    </div>
-    <a class="more" href="/digest/">All digests →</a>
-  </section>
-
 
   <section class="subscribe" id="subscribe">
     <div class="subscribe-inner">
@@ -133,18 +228,8 @@
       </a>
       <a class="act-card" href="{{map_url}}">
         <h3>Find what's filed near you</h3>
-        <p>Search your street on the tracker. Every marker links to the agenda
+        <p>Search your street on the map. Every marker links to the agenda
         and the hearing date.</p>
-      </a>
-      <a class="act-card" href="/parking/">
-        <h3>Map your mile</h3>
-        <p>Type your address and see how much of the land within a mile is
-        surface parking, and how many stalls there are for every neighbor.</p>
-      </a>
-      <a class="act-card" href="https://map.indyimby.com/build.html">
-        <h3>What can you build?</h3>
-        <p>Pick a use — a daycare, a fourplex, a corner store — and see where
-        the zoning code already says yes. And where it doesn't.</p>
       </a>
     </div>
   </section>
