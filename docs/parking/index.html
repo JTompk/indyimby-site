@@ -46,7 +46,20 @@ parking, and how many people live there versus how many stalls.</strong> Type an
 address, or click anywhere on the map.</p>
 <p><a class="btn solid" href="https://map.indyimby.com/parking" style="text-decoration:none">Open the full-screen map →</a></p>
 
-<iframe src="https://map.indyimby.com/parking.html" title="How much of your mile is parking? Interactive map" loading="lazy" allow="web-share; clipboard-write" style="display:block;width:100%;height:660px;margin:0 0 1.3em;border:1px solid #232320;background:#EFEEE8"></iframe>
+<iframe id="parkingMap" src="https://map.indyimby.com/parking.html" title="How much of your mile is parking? Interactive map" allow="web-share; clipboard-write" scrolling="no" style="display:block;width:min(1040px,calc(100vw - 48px));height:640px;margin:0 0 1.3em 50%;transform:translateX(-50%);border:0;background:transparent"></iframe>
+<script>
+(function(){
+  var f=document.getElementById('parkingMap'); if(!f) return;
+  window.addEventListener('message',function(e){
+    if(e.origin!=='https://map.indyimby.com'||!e.data) return;
+    if(e.data.type==='indyimby-parking-height'&&e.data.h>200) f.style.height=e.data.h+'px';
+    if(e.data.type==='indyimby-parking-focus'){
+      var top=f.getBoundingClientRect().top+e.data.y, bottom=top+e.data.h;
+      if(top<96||bottom>window.innerHeight) window.scrollBy({top:top-96,behavior:'smooth'});   // 96: clear the sticky header
+    }
+  });
+})();
+</script>
 
 <p><em>Curious what the code allows on a lot once the parking comes off it? Try
 <a href="https://map.indyimby.com/build.html">What can I build?</a></em></p>
