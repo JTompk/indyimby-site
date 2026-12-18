@@ -34,6 +34,14 @@ Type what you want to build — a daycare, a fourplex, a corner store — into
 where zoning already says yes, where it takes a hearing, and where it takes
 a rezoning.
 
+## How much of your mile is parking?
+
+Type your address into the [parking map](/parking/) and it draws a one-mile
+circle around it: the share of the land that is surface parking lot, the
+estimated stalls, and the number of neighbors. It is the block-level view of
+the Proformus study
+[*Required Parking in Indianapolis*](https://docs.proformus.com/parking-study/).
+
 ## Do one thing
 
 Search your street on the tracker. If something's filed nearby, read it.

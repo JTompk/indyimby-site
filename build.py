@@ -47,6 +47,8 @@ SITE = {
     # default og_description; per-page ctx overrides (posts pass their summary)
     "og_description": "Tracking every development filing in Indianapolis — and helping neighbors say yes.",
     "og_url": "https://indyimby.com/",
+    # default link-preview image; a page overrides it with `og_image:` in its front matter
+    "og_image": "https://indyimby.com/static/og-card.png",
 }
 
 # Old URL path -> new URL path. Stubs are regenerated every build.
@@ -54,6 +56,7 @@ SITE = {
 REDIRECTS = {
     "digest/welcome-back": "digest/2026-07-06-welcome-back",
     "digest/this-week": "digest/2026-07-13-this-week",
+    "zoning-gap": "parking",          # Zoning Gap retired Dec. 2026
 }
 
 MD = markdown.Markdown(extensions=["tables", "fenced_code", "smarty"])
@@ -137,10 +140,15 @@ def main():
     # pages
     for p in sorted((CONTENT / "pages").glob("*.md")):
         meta = parse(p)
+        extra = {}
+        if meta.get("og_image"):      # this page's own link-preview image
+            extra["og_image"] = meta["og_image"]
+        if meta.get("summary"):       # ...and its own preview description
+            extra["og_description"] = html.escape(meta["summary"])
         write(f"{p.stem}/index.html",
               render("page.html", title=meta["title"], body=meta["html"],
                      og_url=f'{SITE["url"]}/{p.stem}/',
-                     page_title=f'{meta["title"]} — {SITE["name"]}'))
+                     page_title=f'{meta["title"]} — {SITE["name"]}', **extra))
 
     # redirect stubs for moved URLs (regenerated every build; docs/ is wiped)
     for old, new in REDIRECTS.items():

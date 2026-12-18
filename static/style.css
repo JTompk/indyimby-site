@@ -350,3 +350,27 @@ html:not(.js) .chips-note{display:none}
   .dk-head{font-size:15px}
   .prose .dk-more{margin-left:50px}
 }
+
+
+/* ================= v6: INK CHROME =====================================
+   Header and footer go ink with the yellow mark, matching the tab icon
+   (yellow IN on ink). Page bodies stay paper.
+====================================================================== */
+.nav{background:var(--ink);border-bottom-color:var(--ink)}
+.nav .wordmark,.footer .wordmark{color:var(--paper)}
+.wordmark span{color:var(--ink)}
+.nav nav a{color:var(--paper)}
+.nav nav a:hover{background:var(--accent);color:var(--ink)}
+.menu-btn span{background:var(--paper)}
+@media (max-width:880px){
+  .js .nav.open nav{background:var(--ink)}
+  .js .nav.open nav a{color:var(--paper);border-bottom-color:color-mix(in srgb,var(--paper) 22%,var(--ink))}
+  .js .nav.open nav a:first-child{border-top-color:color-mix(in srgb,var(--paper) 22%,var(--ink))}
+  .js .nav.open nav a:hover{background:none;color:var(--accent);box-shadow:none}
+}
+.footer{background:var(--ink);color:var(--paper);border-top:none;
+  box-shadow:0 0 0 100vmax var(--ink);clip-path:inset(0 -100vmax)}   /* ink runs edge to edge */
+.footer p{color:color-mix(in srgb,var(--paper) 74%,var(--ink))}
+.footer-links a{color:var(--paper)}
+.footer-links a:hover{background:var(--accent);color:var(--ink)}
+.colophon{color:color-mix(in srgb,var(--paper) 52%,var(--ink))}

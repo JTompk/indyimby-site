@@ -75,30 +75,23 @@
 
   <section class="statband">
     <div class="statband-inner">
-      <a class="statcard" href="/zoning-gap/">
-        <span class="stat-num" id="stat-apts">69.6%</span>
-        <span class="stat-label">of Indianapolis bans apartments</span>
+      <a class="statcard" href="/parking/">
+        <span class="stat-num">6.1%</span>
+        <span class="stat-label">of Marion County is surface parking lot</span>
       </a>
-      <a class="statcard" href="/zoning-gap/">
-        <span class="stat-num" id="stat-retail">60.7%</span>
-        <span class="stat-label">bans the corner store</span>
+      <a class="statcard" href="/parking/">
+        <span class="stat-num">2 million</span>
+        <span class="stat-label">parking stalls, for under a million people</span>
       </a>
-      <a class="statcard" href="/zoning-gap/">
-        <span class="stat-num" id="stat-under">2,222 ac</span>
-        <span class="stat-label">where the plan says yes &amp; the code says no</span>
+      <a class="statcard" href="/parking/">
+        <span class="stat-num">41%</span>
+        <span class="stat-label">of commercial land is parking lot</span>
       </a>
-      <a class="statcard cta" href="https://map.indyimby.com/build.html">
-        <span class="stat-num">Your address?</span>
-        <span class="stat-label">See what's actually allowed →</span>
+      <a class="statcard cta" href="/parking/">
+        <span class="stat-num">Your mile?</span>
+        <span class="stat-label">See how much of it is parking →</span>
       </a>
     </div>
-    <script>
-    fetch('https://map.indyimby.com/data/gap_stats.json').then(r=>r.json()).then(s=>{
-      if(s.no_apts_pct!=null) document.getElementById('stat-apts').textContent=s.no_apts_pct+'%';
-      if(s.no_retail_pct!=null) document.getElementById('stat-retail').textContent=s.no_retail_pct+'%';
-      if(s.by_code&&s.by_code.U!=null) document.getElementById('stat-under').textContent=s.by_code.U.toLocaleString()+' ac';
-    }).catch(()=>{});
-    </script>
   </section>
 
   <section class="section">
@@ -143,10 +136,10 @@
         <p>Search your street on the tracker. Every marker links to the agenda
         and the hearing date.</p>
       </a>
-      <a class="act-card" href="/zoning-gap/">
-        <h3>See the Zoning Gap</h3>
-        <p>Thousands of acres where the city's own plan already calls for more
-        than the zoning allows — mapped for the first time.</p>
+      <a class="act-card" href="/parking/">
+        <h3>Map your mile</h3>
+        <p>Type your address and see how much of the land within a mile is
+        surface parking, and how many stalls there are for every neighbor.</p>
       </a>
       <a class="act-card" href="https://map.indyimby.com/build.html">
         <h3>What can you build?</h3>

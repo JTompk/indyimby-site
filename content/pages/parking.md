@@ -1,5 +1,7 @@
 ---
 title: How much of your mile is parking?
+summary: Map your house to see how much of the land within a mile is surface parking, and how many stalls there are for every neighbor.
+og_image: https://indyimby.com/static/og-parking.png
 ---
 
 **Map your house to see how much of the land within a mile is surface
